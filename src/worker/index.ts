@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import {
+  MAX_PARTICIPANTS,
   ROOM_CODE_RE,
   VIDEO_ID_RE,
   createRoomSchema,
@@ -12,6 +13,7 @@ import { RoomDurableObject } from "./room";
 export { RoomDurableObject };
 
 const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+const OEMBED_TIMEOUT_MS = 5_000;
 
 function randomRoomCode(length = 6): string {
   const bytes = crypto.getRandomValues(new Uint8Array(length));
@@ -43,9 +45,10 @@ app.post("/rooms/:code/join", async (c) => {
   const parsed = joinRoomSchema.safeParse(await c.req.json().catch(() => null));
   if (!parsed.success) return c.json({ error: "닉네임을 확인해 주세요." }, 400);
 
-  const session = await roomStub(c.env, code).join(parsed.data.nickname);
-  if (!session) return c.json({ error: "존재하지 않는 방이에요." }, 404);
-  return c.json<SessionResponse>({ code, ...session });
+  const result = await roomStub(c.env, code).join(parsed.data.nickname);
+  if (result.status === "not_found") return c.json({ error: "존재하지 않는 방이에요." }, 404);
+  if (result.status === "full") return c.json({ error: `방이 가득 찼어요. (최대 ${MAX_PARTICIPANTS}명)` }, 409);
+  return c.json<SessionResponse>({ code, participantId: result.participantId, token: result.token });
 });
 
 app.post("/rooms/:code/recover", async (c) => {
@@ -75,10 +78,27 @@ app.get("/oembed", async (c) => {
   const url = `https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(
     `https://www.youtube.com/watch?v=${videoId}`,
   )}`;
-  const res = await fetch(url, { cf: { cacheTtl: 86400, cacheEverything: true } });
-  if (!res.ok) return c.json({ error: "곡 정보를 불러오지 못했어요." }, 404);
-  const data = await res.json<{ title: string; author_name: string }>();
-  return c.json({ title: data.title, author: data.author_name });
+  let res: Response;
+  try {
+    res = await fetch(url, {
+      cf: { cacheTtl: 86400, cacheEverything: true },
+      signal: AbortSignal.timeout(OEMBED_TIMEOUT_MS),
+    });
+  } catch (err) {
+    const timedOut = err instanceof Error && err.name === "TimeoutError";
+    return timedOut
+      ? c.json({ error: "YouTube 응답이 늦어요. 잠시 후 다시 시도해 주세요." }, 504)
+      : c.json({ error: "YouTube에 연결하지 못했어요. 잠시 후 다시 시도해 주세요." }, 502);
+  }
+  // 비공개·삭제·임베드 금지 영상은 YouTube가 401/404를 돌려줌
+  if (res.status === 401 || res.status === 403 || res.status === 404) {
+    return c.json({ error: "재생할 수 없는 영상이에요. 비공개·삭제되었거나 퍼가기가 막혀 있어요." }, 404);
+  }
+  if (!res.ok) return c.json({ error: "곡 정보를 불러오지 못했어요." }, 502);
+
+  const data = await res.json<{ title?: unknown; author_name?: unknown }>().catch(() => null);
+  if (typeof data?.title !== "string" || !data.title) return c.json({ error: "곡 정보를 불러오지 못했어요." }, 502);
+  return c.json({ title: data.title, author: typeof data.author_name === "string" ? data.author_name : "" });
 });
 
 app.notFound((c) => c.json({ error: "not found" }, 404));

@@ -12,5 +12,6 @@
     "bindings": [{ "name": "ROOM", "class_name": "RoomDurableObject" }]
   },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["RoomDurableObject"] }],
-  "observability": { "enabled": true }
+  // 토큰은 URL에 넣지 않지만, 로그·추적에 쿼리 문자열이 남지 않도록 한 번 더 막아 둠
+  "observability": { "enabled": true, "redact_query_string": true }
 }

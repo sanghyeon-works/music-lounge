@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import type { SessionResponse } from "../../shared/protocol";
 import { QueueList } from "../components/QueueList";
 import { RequestForm } from "../components/RequestForm";
@@ -77,10 +77,21 @@ function RoomView({ code, session, onLeave }: { code: string; session: SessionRe
   const { state, you, status, error, clearError, send } = useRoomSocket(code, session.token);
   const [showRecovery, setShowRecovery] = useState(Boolean(session.recoveryCode));
 
-  if (status === "unauthorized") {
+  useEffect(() => {
+    if (status !== "left") return;
+    onLeave();
+    navigate("/");
+  }, [status]);
+
+  if (status === "left") return null;
+  if (status === "unauthorized" || status === "revoked") {
     return (
       <main className="home">
-        <p className="error">참여 정보가 만료됐어요. 다시 참여해 주세요.</p>
+        <p className="error">
+          {status === "revoked"
+            ? "다른 기기에서 방장 권한을 복구해서 이 기기의 연결이 해제됐어요."
+            : "참여 정보가 만료됐거나 방이 삭제됐어요."}
+        </p>
         <button className="primary" onClick={onLeave}>
           다시 참여
         </button>
@@ -193,6 +204,18 @@ function RoomView({ code, session, onLeave }: { code: string; session: SessionRe
             </li>
           ))}
         </ul>
+        {!isHost && (
+          <div className="actions">
+            <button
+              className="ghost"
+              onClick={() => {
+                if (confirm("방을 나갈까요? 신청한 곡은 대기열에 그대로 남아요.")) send({ type: "leave" });
+              }}
+            >
+              방 나가기
+            </button>
+          </div>
+        )}
       </section>
     </main>
   );

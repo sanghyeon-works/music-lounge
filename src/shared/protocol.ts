@@ -2,6 +2,19 @@
 import { z } from "zod";
 
 export const MAX_QUEUE = 200;
+/** 방당 최대 참여자 수 (나간 사람은 빠짐) */
+export const MAX_PARTICIPANTS = 50;
+
+/**
+ * WebSocket 서브프로토콜. 토큰을 URL에 넣으면 로그에 남을 수 있어서
+ * `new WebSocket(url, [WS_PROTOCOL, WS_TOKEN_PREFIX + token])` 형태로 헤더에 담아 보낸다.
+ */
+export const WS_PROTOCOL = "music-lounge";
+export const WS_TOKEN_PREFIX = "token.";
+
+/** 서버가 연결을 끊으며 보내는 코드. 이 코드로 닫히면 클라이언트는 재연결하지 않음 */
+export const WS_CLOSE_LEFT = 4001;
+export const WS_CLOSE_REVOKED = 4003;
 export const ROOM_CODE_RE = /^[A-Z0-9]{6}$/;
 export const VIDEO_ID_RE = /^[\w-]{11}$/;
 
@@ -63,6 +76,7 @@ export const clientCommandSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("remove_song"), itemId: z.string() }),
   z.object({ type: z.literal("skip") }),
   z.object({ type: z.literal("claim_player") }),
+  z.object({ type: z.literal("leave") }),
   z.object({ type: z.literal("player_ended"), itemId: z.string() }),
   // 재생 기기가 주기적으로 보내는 재생 위치·곡 길이(초). 연결이 끊겨도 서버가 곡을 넘길 수 있게 함
   z.object({

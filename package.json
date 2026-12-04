@@ -8,7 +8,9 @@
     "build": "npm run typecheck && vite build",
     "preview": "vite preview",
     "deploy": "npm run build && wrangler deploy",
-    "typecheck": "tsc -p tsconfig.app.json && tsc -p tsconfig.worker.json",
+    "typecheck": "tsc -p tsconfig.app.json && tsc -p tsconfig.worker.json && tsc -p tsconfig.test.json",
+    "test": "vitest run",
+    "test:watch": "vitest",
     "cf-typegen": "wrangler types"
   },
   "dependencies": {
@@ -19,11 +21,13 @@
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "^1.72.0",
+    "@cloudflare/vitest-plugin": "^1.10.3",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
     "typescript": "^7.0.2",
     "vite": "^8.4.1",
+    "vitest": "^5.1.2",
     "wrangler": "^4.171.0"
   }
 }

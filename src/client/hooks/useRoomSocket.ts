@@ -1,7 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { ClientCommand, Role, RoomState, ServerMessage } from "../../shared/protocol";
+import {
+  WS_CLOSE_LEFT,
+  WS_CLOSE_REVOKED,
+  WS_PROTOCOL,
+  WS_TOKEN_PREFIX,
+  type ClientCommand,
+  type Role,
+  type RoomState,
+  type ServerMessage,
+} from "../../shared/protocol";
 
-export type ConnectionStatus = "connecting" | "open" | "closed" | "unauthorized";
+/** unauthorized: 토큰이 무효(방 삭제 등) / revoked: 다른 기기에서 방장 권한을 복구함 / left: 방을 나감 */
+export type ConnectionStatus = "connecting" | "open" | "closed" | "unauthorized" | "revoked" | "left";
 
 const PING_INTERVAL_MS = 25_000;
 const MAX_BACKOFF_MS = 10_000;
@@ -24,7 +34,11 @@ export function useRoomSocket(code: string, token: string | null) {
     const connect = () => {
       setStatus("connecting");
       const protocol = location.protocol === "https:" ? "wss:" : "ws:";
-      const ws = new WebSocket(`${protocol}//${location.host}/api/rooms/${code}/ws?token=${encodeURIComponent(token)}`);
+      // 토큰은 URL(로그에 남을 수 있음) 대신 서브프로토콜 헤더로 전달
+      const ws = new WebSocket(`${protocol}//${location.host}/api/rooms/${code}/ws`, [
+        WS_PROTOCOL,
+        WS_TOKEN_PREFIX + token,
+      ]);
       socketRef.current = ws;
       let opened = false;
 
@@ -46,9 +60,11 @@ export function useRoomSocket(code: string, token: string | null) {
         }
       };
 
-      ws.onclose = () => {
+      ws.onclose = (event) => {
         clearInterval(pingTimer);
         if (disposed) return;
+        if (event.code === WS_CLOSE_LEFT) return setStatus("left");
+        if (event.code === WS_CLOSE_REVOKED) return setStatus("revoked");
         // 한 번도 열리지 못하고 닫혔다면 토큰이 무효일 가능성이 큼(서버가 401 응답)
         if (!opened && retry >= 2) {
           setStatus("unauthorized");
