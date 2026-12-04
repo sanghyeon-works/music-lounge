@@ -27,6 +27,7 @@
 - **자동 넘김.** 재생 기기가 15초마다 재생 위치·곡 길이를 보고하고, DO는 예상 종료 시각 + 10초에 Alarm을 건다.
   재생 기기가 끊기거나 `ended` 신호를 놓쳐도 곡이 넘어가고, 일시정지·버퍼링 중에는 보고로 종료 시각이 뒤로 밀린다.
   곡 길이를 모르는 상태에서 재생 기기도 없으면 5분으로 가정한다.
+- **QR 초대.** 방 링크 QR을 브라우저에서 직접 그려(`qrcode`) 링크가 외부 서비스로 나가지 않음. 모바일에서는 공유 시트도 지원
 - **Alarm은 DO당 하나.** "곡 자동 넘김"과 "방 만료" 중 더 이른 시각으로 예약하고, 울리면 둘 다 확인한다
 
 ## 폴더 구조
@@ -39,7 +40,8 @@ src/
   client/
     pages/Home.tsx         방 만들기 / 참여
     pages/Room.tsx         방 화면
-    components/            YouTubePlayer, RequestForm, QueueList
+    components/            NowPlayingPanel, YouTubePlayer, RequestForm, QueueList,
+                           InviteDialog(QR), ParticipantsDialog, Dialog, Thumbnail, Avatar
     hooks/useRoomSocket.ts WebSocket 연결·재연결
     hooks/useWakeLock.ts   재생 기기 화면 꺼짐 방지 (모바일)
 test/                      Workers 런타임 안에서 도는 테스트 (@cloudflare/vitest-plugin)

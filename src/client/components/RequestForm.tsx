@@ -1,3 +1,4 @@
+import { Link2, Loader2, Send } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { api } from "../lib/api";
 import { parseVideoId } from "../lib/youtube";
@@ -23,7 +24,7 @@ export function RequestForm({ onRequest }: Props) {
     setError(null);
     try {
       const { title, author } = await api.oembed(videoId);
-      onRequest(videoId, `${title} · ${author}`.slice(0, 200));
+      onRequest(videoId, (author ? `${title} · ${author}` : title).slice(0, 200));
       setLink("");
     } catch (err) {
       setError(err instanceof Error ? err.message : "곡 정보를 불러오지 못했어요.");
@@ -33,18 +34,31 @@ export function RequestForm({ onRequest }: Props) {
   };
 
   return (
-    <form className="request-form" onSubmit={submit}>
-      <input
-        value={link}
-        onChange={(e) => setLink(e.target.value)}
-        placeholder="https://www.youtube.com/watch?v=…"
-        inputMode="url"
-        aria-label="YouTube 곡 링크"
-      />
-      <button className="primary" disabled={busy || !link.trim()}>
-        {busy ? "확인 중…" : "신청"}
-      </button>
-      {error && <p className="error">{error}</p>}
-    </form>
+    <section className="panel request-panel" aria-labelledby="request-title">
+      <span className="eyebrow">REQUEST</span>
+      <h2 id="request-title">듣고 싶은 곡을 신청해요</h2>
+      <p className="hint">YouTube · YouTube Music 공유 링크를 붙여 넣으면 제목을 자동으로 불러와요.</p>
+      <form className="request-form" onSubmit={submit}>
+        <label className="field">
+          <Link2 size={16} aria-hidden="true" />
+          <input
+            value={link}
+            onChange={(e) => setLink(e.target.value)}
+            placeholder="https://www.youtube.com/watch?v=…"
+            inputMode="url"
+            aria-label="YouTube 곡 링크"
+          />
+        </label>
+        <button className="button primary" disabled={busy || !link.trim()}>
+          {busy ? <Loader2 size={16} className="spin" /> : <Send size={16} />}
+          {busy ? "확인 중" : "신청"}
+        </button>
+      </form>
+      {error && (
+        <p className="form-error" role="alert">
+          {error}
+        </p>
+      )}
+    </section>
   );
 }

@@ -1,3 +1,4 @@
+import { Play } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { PLAYER_PROGRESS_INTERVAL_MS, type NowPlaying } from "../../shared/protocol";
 import { useWakeLock } from "../hooks/useWakeLock";
@@ -93,16 +94,18 @@ export function YouTubePlayer({ nowPlaying, onEnded, onProgress }: Props) {
   }, [ready, nowPlaying?.id]);
 
   return (
-    <div className="player">
+    <div className="stage player-stage">
       <div className="player-frame">
         <div ref={containerRef} />
       </div>
       {ready && nowPlaying && !unlocked && (
-        <button className="primary" onClick={() => playerRef.current?.playVideo()}>
-          ▶ 재생 시작
+        <button className="stage-overlay-button" onClick={() => playerRef.current?.playVideo()}>
+          <span className="main-play">
+            <Play size={28} fill="currentColor" />
+          </span>
+          재생 시작
         </button>
       )}
-      <p className="hint">이 기기에서 재생 중이에요. 화면을 켜 두세요.</p>
     </div>
   );
 }
